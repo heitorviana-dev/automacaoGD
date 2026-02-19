@@ -26,7 +26,7 @@ def main():
         return results.get("files", [])
       
       ## Função para buscar pasta específica do drive
-      def buscarPasta(folderId):
+      def buscar_pasta(folderId):
         result = service.files().get(
           fileId=folderId,
           fields="id, name, mimeType, parents, createdTime"
@@ -35,7 +35,7 @@ def main():
         return result
       
       ## Função para listar arquivos de uma pasta dado o id dela
-      def listarArquivos_pasta(folderId):
+      def listar_arquivos_pasta(folderId):
         query = f"'{folderId}' in parents"
         results = service.files().list(
           q=query,
@@ -50,7 +50,7 @@ def main():
       filesPast = []
       
       while True:
-        files = listarArquivos_pasta("1qTcQ4izEsTjSBARK1WsL6EbFRBuTW7w4")
+        files = listar_arquivos_pasta("1qTcQ4izEsTjSBARK1WsL6EbFRBuTW7w4")
         if filesPast == []:
           filesPast = files
         else:

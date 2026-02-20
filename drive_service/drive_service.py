@@ -1,9 +1,10 @@
 import time
+import io
 
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from drive_config import config
-from googleapiclient.http import MediaFileUpload
+from googleapiclient.http import MediaIoBaseDownload
 
 def main():
 
@@ -33,6 +34,38 @@ def main():
         ).execute()
         
         return result
+
+      ## Função para fazer export do arquivo
+      def export_file_csv(file_id, file_name):
+        try:
+          file = io.BytesIO()
+          
+          # Se for Google Sheets, exportar como CSV
+          request = service.files().export_media(
+            fileId=file_id,
+            mimeType="text/csv"
+          )
+
+          downloader = MediaIoBaseDownload(file, request)
+          done = False
+          
+          while done is False:
+            status, done = downloader.next_chunk()
+            print(f"Download {int(status.progress() * 100)}.")
+            
+          # Salvar o arquivo em disco
+          caminho_arquivo = f"./downloads/{file_name}.csv"
+          with open(caminho_arquivo, 'wb') as f:
+            f.write(file.getvalue())
+          
+          print(f"Arquivo salvo em: {caminho_arquivo}")
+          return caminho_arquivo
+
+        except HttpError as error:
+          print(f"An error occurred: {error}")
+          file = None
+
+        # return file.getvalue()
       
       ## Função para listar arquivos de uma pasta dado o id dela
       def listar_arquivos_pasta(folderId):
@@ -46,17 +79,34 @@ def main():
         return results.get("files", [])
       
       ## A ideia aqui é comparar os arquivos a cada 5 min, verificando se algum arquivo foi alterado, removido ou se um novo arquivo foi adicionado
-      
       filesPast = []
       
       while True:
-        files = listar_arquivos_pasta("1qTcQ4izEsTjSBARK1WsL6EbFRBuTW7w4")
+        ## Colocar o id no env
+        filesNew = listar_arquivos_pasta("1MzuYKAVi-5PH55OPuy5i01enG8Oljyah")
         if filesPast == []:
-          filesPast = files
+          filesPast = filesNew
+          print("filesPast vazio, preenchendo.")
         else:
           '''
           Verificar se algum arquivo foi adicionado, removido ou atualizado
           '''
+          for fileNew in filesNew:
+            if fileNew not in filesPast:
+              print(f"Arquivo google sheets modificado: {fileNew['name']}")
+              
+              ## Baixar e salvar o arquivo
+              caminho = export_file_csv(fileNew['id'], fileNew['name'])
+              
+              if caminho:
+                print("Pronto para processar!")
+                ## Futura chamada do processor.py
+                
+              filesPast = filesNew
+              ## Aqui será feito o download do arquivo novo em csv e encaminhado para o processor.py
+              
+          print("Nenhum arquivo novo!")
+        time.sleep(5)
           
     except HttpError as error:
       # TODO(developer) - Handle errors from drive API.
